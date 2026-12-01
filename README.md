@@ -2,7 +2,7 @@
 
 A free loan calculator in Philippine pesos. Pick what you want to buy, enter the numbers, and see your estimated monthly payment. You can also find out what price you can afford.
 
-**Live site:** https://calc.sevengigs.online
+**Live site:** https://calc-loan.sevengigs.online
 
 ## What it does
 

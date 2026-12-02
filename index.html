@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Loan Calculator (PHP): Home, Car, Motorcycle and More</title>
 <meta name="description" content="Estimate your monthly payment in pesos for a home, car, motorcycle, personal loan, or installment. Also see what you can afford.">
+<!--HEAD-->
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -19,7 +20,7 @@
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
-.wrap{max-width:62rem;margin:0 auto;padding:1.5rem 1.1rem 3rem}
+.wrap{max-width:62rem;margin:0 auto;padding:1.5rem 1.1rem 2rem}
 h1{font-size:clamp(1.6rem,4.5vw,2.3rem);line-height:1.1;letter-spacing:-.02em;margin:.5rem 0 .4rem;font-weight:800}
 .sub{margin:0 0 1.2rem;color:var(--mute);max-width:50ch}
 .cats,.tabs{display:flex;gap:.45rem;flex-wrap:wrap;margin-bottom:.9rem}
@@ -52,12 +53,21 @@ th,td{padding:.4rem .6rem;text-align:right;border-bottom:1px solid var(--line)}
 th:first-child,td:first-child{text-align:left}
 .note{margin-top:1.2rem;font-size:.82rem;color:var(--mute);max-width:72ch}
 .warn{margin:0;font-weight:600}
+.next{margin-top:1rem}
+.next h2{margin:0 0 .6rem;font-size:1.1rem}
+.btns{display:flex;gap:.5rem;flex-wrap:wrap}
+.btn{background:var(--accent);color:#14262C;font-weight:700;padding:.6rem 1rem;border-radius:.6rem;text-decoration:none}
+.article{max-width:62rem;margin:0 auto;padding:0 1.1rem 3rem;color:var(--mute)}
+.article h2{color:var(--ink);font-size:1.25rem;margin:1.2rem 0 .4rem}
+.article p{max-width:68ch;margin:.4rem 0}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <div id="root"></div>
+<!--ARTICLE-->
+<script src="/affiliates.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script>
@@ -94,7 +104,7 @@ function schedule(loan,rate,n){
 }
 
 function App(){
-  const [cat,setCat]=useState('home');
+  const [cat,setCat]=useState(CATS[window.START_CAT]?window.START_CAT:'home');
   const [tab,setTab]=useState('pay');
   const [income,setIncome]=useState('60,000');
   const [debts,setDebts]=useState('0');
@@ -110,6 +120,12 @@ function App(){
       h('div',{className:'box'},h('select',{value:v.term,onChange:e=>set('term')(e.target.value)},c.terms.map(m=>h('option',{key:m,value:m},tl(m)))))),
     c.extra&&h(Field,{key:'x',label:'Insurance and registration per year',value:v.extra,set:set('extra'),prefix:'₱',hint:'Added to your monthly cost. Set to 0 to leave it out.'})
   ];
+  const incomeFields=[
+    h(Field,{key:'i',label:'Monthly income',value:income,set:setIncome,prefix:'₱'}),
+    h(Field,{key:'d',label:'Other monthly loan payments',value:debts,set:setDebts,prefix:'₱',hint:'Other loans and credit cards.'}),
+    h(Field,{key:'s',label:'Share of income for this loan',value:v.share,set:set('share'),suffix:'%',hint:'A rule of thumb. You decide what feels safe.'})
+  ];
+  const priceField=h(Field,{key:'p',label:c.pl,value:v.price,set:set('price'),prefix:'₱'});
 
   let result,sched=null;
   if(tab==='pay'){
@@ -132,6 +148,17 @@ function App(){
           h('thead',null,h('tr',null,['Year','Principal paid','Interest paid','Balance left'].map(x=>h('th',{key:x},x)))),
           h('tbody',null,schedule(loan,r,n).map(w=>h('tr',{key:w.y},h('td',null,w.y),h('td',null,php(w.p)),h('td',null,php(w.i)),h('td',null,php(w.b))))))));
     }
+  } else if(tab==='qualify'){
+    const p=num(v.price), loan=p-p*dpPct/100, m=pmt(loan,r,n)+extraM, sh=num(v.share), inc=num(income), allowed=inc*sh/100-num(debts), ok=inc>0&&m<=allowed, need=sh>0?(m+num(debts))/(sh/100):0;
+    result=h('div',{className:'card result',role:'status'},
+      h('p',{className:'warn'},inc<=0?'Enter your monthly income to check.':ok?'This looks within your budget.':'This may be too high for your income.'),
+      h('div',{className:'big'},php(m)),
+      h('p',null,'estimated monthly cost'),
+      inc>0&&h('dl',null,
+        h('dt',null,'Most you can pay per month'),h('dd',null,php(Math.max(allowed,0))),
+        h('dt',null,ok?'Room to spare':'Short by'),h('dd',null,php(Math.abs(allowed-m))),
+        h('dt',null,'Income needed for this loan'),h('dd',null,php(need))),
+      h('p',{className:'hint',style:{color:'inherit',opacity:.85}},'Lenders set their own rules. This is a rough guide, not an approval.'));
   } else {
     const inc=num(income), maxM=Math.max(inc*num(v.share)/100-num(debts)-extraM,0), loan=loanFor(maxM,r,n), price=dpPct<100?loan/(1-dpPct/100):0, down=price-loan;
     result=h('div',{className:'card result',role:'status'},
@@ -145,20 +172,22 @@ function App(){
       :h('p',{className:'warn'},'Your debts and yearly costs already use up this share of your income. Lower them, raise the income, or increase the share to see a result.'));
   }
 
-  const inputs=tab==='pay'
-    ?[h(Field,{key:'p',label:c.pl,value:v.price,set:set('price'),prefix:'₱'}),...common]
-    :[h(Field,{key:'i',label:'Monthly income',value:income,set:setIncome,prefix:'₱'}),
-      h(Field,{key:'d',label:'Other monthly loan payments',value:debts,set:setDebts,prefix:'₱',hint:'Other loans and credit cards.'}),
-      h(Field,{key:'s',label:'Share of income for this loan',value:v.share,set:set('share'),suffix:'%',hint:'A rule of thumb. You decide what feels safe.'}),...common];
+  const inputs=tab==='pay'?[priceField,...common]:tab==='qualify'?[priceField,...common,...incomeFields]:[...incomeFields,...common];
+
+  const aff=((window.AFFILIATES||{})[cat]||[]).filter(a=>a.url);
+  const next=aff.length?h('section',{className:'card next'},
+    h('h2',null,'Next step'),
+    h('div',{className:'btns'},aff.map(a=>h('a',{key:a.label,href:a.url,target:'_blank',rel:'sponsored noopener',className:'btn'},a.label))),
+    h('p',{className:'hint'},'Some links are affiliate links. We may earn a commission at no extra cost to you.')):null;
 
   return h('main',{className:'wrap'},
-    h('h1',null,'What will your loan cost each month?'),
+    h('h1',null,window.H1||'What will your loan cost each month?'),
     h('p',{className:'sub'},'Pick what you want to buy, enter the numbers, and the result updates as you type.'),
     h('div',{className:'cats'},Object.keys(CATS).map(k=>h('button',{key:k,className:'cat','aria-pressed':cat===k,onClick:()=>setCat(k)},CATS[k].n))),
     h('div',{className:'tabs',role:'tablist'},
-      h('button',{className:'tab',role:'tab','aria-selected':tab==='pay',onClick:()=>setTab('pay')},'Monthly payment'),
-      h('button',{className:'tab',role:'tab','aria-selected':tab==='afford',onClick:()=>setTab('afford')},'What can I afford?')),
+      [['pay','Monthly payment'],['qualify','Can I qualify?'],['afford','What can I afford?']].map(t=>h('button',{key:t[0],className:'tab',role:'tab','aria-selected':tab===t[0],onClick:()=>setTab(t[0])},t[1]))),
     h('div',{className:'grid'},h('div',{className:'card'},inputs),result),
+    next,
     sched,
     h('p',{className:'note'},'These are estimates, not an offer or financial advice. Lenders compute loans in their own way and may add fees, insurance, and other charges. The starting numbers are examples only, so replace them with your own.'));
 }
